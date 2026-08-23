@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>kayra@career-portal</title>
+  <meta name="description" content="Bu bir CV değil, bir bulmaca. Terminale gir, kaybol." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💾</text></svg>" />
+</head>
+<body>
+  <div id="crt">
+    <div id="terminal" role="application" aria-label="Interactive terminal">
+      <div id="output" aria-live="polite"></div>
+      <div id="input-line">
+        <span id="prompt">guest@career-portal:~$</span>
+        <input id="cmd-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command input" />
+        <span id="cursor">█</span>
+      </div>
+    </div>
+  </div>
+  <script src="terminal.js"></script>
+</body>
+</html>
