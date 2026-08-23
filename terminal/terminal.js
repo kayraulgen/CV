@@ -43,12 +43,9 @@ biraz vakit geçirmiş olduğunu bilmek istiyorum.
     }),
     ".secrets": dir(
       {
-        "hint.txt": file(
-          `Buraya kadar geldiysen 'ls -a' komutunu biliyorsun demektir,
-iyi işaret.
-
-Bir sonraki adım için bir veritabanına ihtiyacın olacak.
-İpucu: bu bir 'postgres' araması, komut da onun kısaltması.`
+        ".pgpass": file(
+          `# hostname:port:database:username:password
+localhost:5432:kayra_db:kayra:********`
         ),
       },
       { hidden: true }
@@ -78,10 +75,12 @@ const DB_TABLES = {
       name: "Kayra Ülgen",
       role: "Software Engineer",
       status: "LOCKED",
-      unlock_key: "KAYRA-UNLOCK-2026",
+      vault_file: "cv_gercekten_son_v2.pdf",
     },
   ],
 };
+
+const VAULT_FILENAME = DB_TABLES.candidates[0].vault_file;
 
 // ---------------------------------------------------------------------
 // State
@@ -196,8 +195,10 @@ const SHELL_COMMANDS = {
       print("ls: bulunduğun konum bir dizin değil", "line-error");
       return;
     }
+    // Real Unix behavior: a leading "." makes an entry hidden by name
+    // alone, on top of any explicit `hidden` flag.
     const entries = Object.entries(node.children || {}).filter(
-      ([, v]) => showHidden || !v.hidden
+      ([name, v]) => showHidden || (!v.hidden && !name.startsWith("."))
     );
     if (entries.length === 0) {
       print("(boş)", "line-dim");
@@ -298,37 +299,41 @@ const SHELL_COMMANDS = {
     }
     if (sub === "exec") {
       if (!state.dockerRunning) {
-        print("Error: container cv-vault is not running.", "line-error");
-        print("Önce 'docker start cv-vault' çalıştır.", "line-dim");
+        print("Error response from daemon: Container cv-vault is not running", "line-error");
         return;
       }
-      const rest = args.slice(1);
-      // docker exec cv-vault unlock --key <KEY>
+      // Standard docker syntax: docker exec [flags] <container> <command> [args]
+      let rest = args.slice(1).filter((a) => a !== "-it" && a !== "-i" && a !== "-t");
       const nameIdx = rest.indexOf("cv-vault");
       const cmdArgs = nameIdx >= 0 ? rest.slice(nameIdx + 1) : rest;
-      if (cmdArgs[0] === "unlock") {
-        const keyFlagIdx = cmdArgs.indexOf("--key");
-        const key = keyFlagIdx >= 0 ? cmdArgs[keyFlagIdx + 1] : cmdArgs[1];
-        handleUnlockAttempt(key);
+
+      if (cmdArgs[0] === "ls") {
+        // Deliberately generic — a real minimal container's root dir.
+        // Doesn't reveal the vault filename; you still need the DB query.
+        print("bin  dev  etc  home  lib  proc  root  tmp  usr  var");
         return;
       }
-      print(`exec: ${cmdArgs.join(" ") || "(komut belirtilmedi)"}: bulunamadı`, "line-error");
-      print("İpucu: 'unlock --key <KEY>' bekleniyor.", "line-dim");
+
+      if (cmdArgs[0] === "cat") {
+        const target = (cmdArgs[1] || "").replace(/^\/+/, "");
+        if (!target) {
+          print("cat: dosya adı belirtmelisin", "line-error");
+          return;
+        }
+        if (target === VAULT_FILENAME) {
+          revealCV();
+          return;
+        }
+        print(`cat: ${cmdArgs[1]}: No such file or directory`, "line-error");
+        return;
+      }
+
+      print(`OCI runtime exec failed: exec failed: unable to start container process: exec: "${cmdArgs[0] || ""}": executable file not found`, "line-error");
       return;
     }
     print(`docker: '${sub}' bilinmeyen bir komut`, "line-error");
   },
 };
-
-function handleUnlockAttempt(key) {
-  if (key === DB_TABLES.candidates[0].unlock_key) {
-    revealCV();
-  } else if (!key) {
-    print("unlock: --key belirtmelisin. Onu bir yerlerden sorgulaman gerekiyor.", "line-error");
-  } else {
-    print(`unlock: geçersiz anahtar: ${key}`, "line-error");
-  }
-}
 
 // ---------------------------------------------------------------------
 // psql "mode" commands — deliberately tolerant, not a real SQL parser
