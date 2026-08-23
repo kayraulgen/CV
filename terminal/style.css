@@ -112,26 +112,18 @@ a:hover { color: var(--fg-bright); }
 
 #cmd-input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
   color: var(--fg-bright);
   font: inherit;
-  caret-color: transparent;
-}
-
-#cursor {
-  color: var(--fg-bright);
-  animation: blink 1s steps(1) infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #cursor { animation: none; }
-}
-
-@keyframes blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
+  /* Real caret, not a separate span — a span sibling can't track the
+     actual text-insertion point inside an <input>, it only ever sits at
+     the end of the flex row. caret-shape is a progressive enhancement
+     (Chromium-only right now); a normal thin caret elsewhere is fine. */
+  caret-color: var(--fg-bright);
+  caret-shape: block;
 }
 
 .reveal-card {
