@@ -116,10 +116,14 @@ function printHTML(html, className) {
   outputEl.appendChild(p);
 }
 
-function printCommandEcho(cmd) {
+function printCommandEcho(promptText, cmd) {
   const p = document.createElement("div");
   p.className = "line line-cmd";
-  p.textContent = cmd;
+  const promptSpan = document.createElement("span");
+  promptSpan.className = "echo-prompt";
+  promptSpan.textContent = promptText + " ";
+  p.appendChild(promptSpan);
+  p.appendChild(document.createTextNode(cmd));
   outputEl.appendChild(p);
 }
 
@@ -127,9 +131,14 @@ function scrollToBottom() {
   document.getElementById("terminal").scrollTop = 1e9;
 }
 
+function promptString() {
+  return state.mode === "psql"
+    ? "kayra_db=#"
+    : `guest@career-portal:${cwdString()}$`;
+}
+
 function updatePrompt() {
-  promptEl.textContent =
-    state.mode === "psql" ? "kayra_db=#" : "guest@career-portal:~$";
+  promptEl.textContent = promptString();
 }
 
 // ---------------------------------------------------------------------
@@ -156,7 +165,13 @@ function cwdString() {
 
 function normalizePath(target) {
   if (target === "/" || target === "~") return ["/"];
-  const path = [...state.cwdPath];
+  let path = [...state.cwdPath];
+  if (target.startsWith("/")) {
+    path = ["/"];
+  } else if (target.startsWith("~/")) {
+    path = ["/"];
+    target = target.slice(2);
+  }
   const segments = target.split("/").filter(Boolean);
   for (const seg of segments) {
     if (seg === "..") {
@@ -469,7 +484,8 @@ function handleSubmit() {
   const raw = inputEl.value;
   inputEl.value = "";
 
-  printCommandEcho((state.mode === "psql" ? "kayra_db=# " : "$ ") + raw);
+  printCommandEcho(promptString(), raw);
+  lastTabValue = null;
 
   if (raw.trim().length > 0) {
     state.history.push(raw);
@@ -486,7 +502,133 @@ function handleSubmit() {
   scrollToBottom();
 }
 
+// ---------------------------------------------------------------------
+// Tab completion — mirrors bash/readline: a unique match is completed,
+// several matches are completed up to their common prefix, and a second
+// Tab on the same input lists the candidates.
+// ---------------------------------------------------------------------
+
+const VISIBLE_COMMANDS = ["cat", "cd", "clear", "docker", "help", "ls", "psql", "pwd", "whoami"];
+const DOCKER_SUBCOMMANDS = ["exec", "ps", "start"];
+const PSQL_META = ["\\?", "\\dt", "\\q"];
+const SQL_KEYWORDS = ["from", "select", "where"];
+
+let lastTabValue = null;
+
+function commonPrefix(words) {
+  let prefix = words[0] || "";
+  for (const w of words) {
+    while (!w.startsWith(prefix)) prefix = prefix.slice(0, -1);
+  }
+  return prefix;
+}
+
+// Candidates are { text, display, final }: `text` replaces the token,
+// `display` is what the listing shows, `final` adds a trailing space.
+function wordCandidates(words, token) {
+  return words
+    .filter((w) => w.startsWith(token))
+    .map((w) => ({ text: w, display: w, final: true }));
+}
+
+function pathCandidates(token, dirsOnly) {
+  const slash = token.lastIndexOf("/");
+  const dirPart = slash >= 0 ? token.slice(0, slash + 1) : "";
+  const namePart = slash >= 0 ? token.slice(slash + 1) : token;
+  const node = dirPart ? resolveNode(normalizePath(dirPart)) : cwdNode();
+  if (!node || node.type !== "dir") return [];
+  return Object.entries(node.children || {})
+    .filter(([name, v]) => !dirsOnly || v.type === "dir")
+    .filter(([name]) => name.startsWith(namePart))
+    // Like bash: dotfiles are offered only once you type the dot.
+    .filter(([name]) => namePart.startsWith(".") || !name.startsWith("."))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, v]) => {
+      const isDir = v.type === "dir";
+      return {
+        text: dirPart + name + (isDir ? "/" : ""),
+        display: name + (isDir ? "/" : ""),
+        final: !isDir,
+      };
+    });
+}
+
+function shellCandidates(before, token) {
+  const words = before.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return wordCandidates(VISIBLE_COMMANDS, token);
+  const cmd = words[0];
+  if (cmd === "cd") return pathCandidates(token, true);
+  if (cmd === "cat" || cmd === "ls") {
+    return token.startsWith("-") ? [] : pathCandidates(token, false);
+  }
+  if (cmd === "docker") {
+    if (words.length === 1) return wordCandidates(DOCKER_SUBCOMMANDS, token);
+    if ((words[1] === "start" || words[1] === "exec") && !words.includes("cv-vault")) {
+      return token.startsWith("-") ? [] : wordCandidates(["cv-vault"], token);
+    }
+  }
+  return [];
+}
+
+function psqlCandidates(before, token) {
+  if (token.startsWith("\\")) return wordCandidates(PSQL_META, token);
+  const words = before.split(/\s+/).filter(Boolean);
+  const prev = (words[words.length - 1] || "").toLowerCase();
+  if (prev === "from") return wordCandidates(Object.keys(DB_TABLES), token.toLowerCase());
+  if (!token) return [];
+  const upper = token === token.toUpperCase();
+  return wordCandidates(SQL_KEYWORDS, token.toLowerCase()).map((c) =>
+    upper ? { ...c, text: c.text.toUpperCase(), display: c.display.toUpperCase() } : c
+  );
+}
+
+function handleTab() {
+  const value = inputEl.value;
+  const cursor = inputEl.selectionStart ?? value.length;
+  const head = value.slice(0, cursor);
+  const tail = value.slice(cursor);
+  const tokenStart = head.search(/\S*$/);
+  const before = head.slice(0, tokenStart);
+  const token = head.slice(tokenStart);
+
+  const candidates =
+    state.mode === "psql" ? psqlCandidates(before, token) : shellCandidates(before, token);
+  if (candidates.length === 0) return;
+
+  let completed;
+  if (candidates.length === 1) {
+    completed = candidates[0].text + (candidates[0].final && !tail.startsWith(" ") ? " " : "");
+  } else {
+    completed = commonPrefix(candidates.map((c) => c.text));
+  }
+
+  if (completed.length > token.length) {
+    inputEl.value = before + completed + tail;
+    const pos = (before + completed).length;
+    inputEl.setSelectionRange(pos, pos);
+    lastTabValue = null;
+    return;
+  }
+
+  if (candidates.length > 1) {
+    if (lastTabValue === value) {
+      printCommandEcho(promptString(), value);
+      print(candidates.map((c) => c.display).join("   "));
+      scrollToBottom();
+      lastTabValue = null;
+    } else {
+      lastTabValue = value;
+    }
+  }
+}
+
 inputEl.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    handleTab();
+    return;
+  }
+  lastTabValue = null;
   if (e.key === "Enter") {
     handleSubmit();
   } else if (e.key === "ArrowUp") {

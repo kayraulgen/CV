@@ -88,7 +88,7 @@ body {
 
 .line { margin: 0; }
 .line-cmd { color: var(--fg-bright); }
-.line-cmd::before { content: "guest@career-portal:~$ "; color: var(--fg-dim); }
+.line-cmd .echo-prompt { color: var(--fg-dim); }
 .line-dim { color: var(--fg-dim); }
 .line-accent { color: var(--accent); }
 .line-error { color: var(--error); }
