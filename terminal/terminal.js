@@ -32,8 +32,6 @@ geldiysen: burası benim CV'imin saklandığı yer. Doğrudan bir link
 vermedim, çünkü bu sayfayı gören herkesin en azından bir terminalde
 biraz vakit geçirmiş olduğunu bilmek istiyorum.
 
-'help' yaz, başla.
-
 — Kayra`
     ),
     projects: dir({
