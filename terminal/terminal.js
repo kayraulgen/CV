@@ -33,7 +33,7 @@ CV'mi ve sertifikalarımı bul lütfen.
     ),
     projects: dir({
       "notes.txt": file(
-        "Gerçek projelerim için asıl profilime bak: github.com/kayraulgen"
+        "Projelerim: github.com/kayraulgen"
       ),
     }),
     ".secrets": dir(
@@ -60,9 +60,9 @@ function file(content, opts = {}) {
 // ---------------------------------------------------------------------
 
 const DB_TABLES = {
-  red_herrings: [
-    { id: 1, name: "Random Recruiter", status: "spam" },
-    { id: 2, name: "Definitely Not a Bot", status: "spam" },
+  audit_log: [
+    { id: 1, event: "backup", status: "ok" },
+    { id: 2, event: "vacuum", status: "ok" },
   ],
   candidates: [
     {
@@ -70,7 +70,7 @@ const DB_TABLES = {
       name: "Kayra Ülgen",
       role: "Software Engineer",
       status: "LOCKED",
-      vault_file: "cv_gercekten_son_v2.pdf",
+      vault_file: "kayra_ulgen_cv.pdf",
     },
   ],
 };
@@ -262,7 +262,7 @@ const SHELL_COMMANDS = {
   },
 
   whoami() {
-    print("guest — ama biliyoruz ki asıl merak ettiğin kişi ben değilim.");
+    print("guest");
   },
 
   clear() {
@@ -270,7 +270,7 @@ const SHELL_COMMANDS = {
   },
 
   sudo() {
-    print("guest bu kullanıcı için sudoers dosyasında değil. Bu olay bildirilecek. (bildirilmeyecek)", "line-error");
+    print("guest kullanıcısı sudoers dosyasında değil.", "line-error");
   },
 
   psql() {
@@ -291,8 +291,6 @@ const SHELL_COMMANDS = {
         print("a1b2c3d4e5f6   cv-vault    Up (healthy)               cv-vault");
       } else if (all) {
         print("a1b2c3d4e5f6   cv-vault    Exited (0)                 cv-vault");
-      } else {
-        print("(çalışan container yok — 'docker ps -a' dursanları da gösterir)", "line-dim");
       }
       return;
     }
@@ -304,7 +302,6 @@ const SHELL_COMMANDS = {
       }
       state.dockerRunning = true;
       print("cv-vault");
-      print("(container başlatıldı — şimdi içine girip kilidi açman lazım)", "line-dim");
       return;
     }
     if (sub === "exec") {
@@ -412,7 +409,6 @@ function handlePsqlInput(raw) {
   }
 
   print(`ERROR:  syntax error at or near "${trimmed.split(/\s+/)[0] || ""}"`, "line-error");
-  print("İpucu: SELECT ... FROM ... [WHERE kolon = 'değer']", "line-dim");
 }
 
 function printTable(cols, rows) {
@@ -420,7 +416,7 @@ function printTable(cols, rows) {
     Math.max(c.length, ...rows.map((r) => String(r[c] ?? "").length))
   );
   print(cols.map((c, i) => c.padEnd(widths[i])).join(" | "));
-  print(widths.map((w) => "-".repeat(w + 1)).join("+"));
+  print(widths.map((w) => "-".repeat(w)).join("-+-"));
   for (const row of rows) {
     print(cols.map((c, i) => String(row[c] ?? "").padEnd(widths[i])).join(" | "));
   }
@@ -434,7 +430,7 @@ let revealed = false;
 
 function revealCV() {
   if (revealed) {
-    print("Zaten kilidi açtın. Aşağı kaydır.", "line-dim");
+    print("Kasa zaten açık; bağlantı yukarıda.", "line-dim");
     return;
   }
   revealed = true;
@@ -446,7 +442,7 @@ function revealCV() {
 
   printHTML(
     `<div class="reveal-card">
-      Tebrikler — buraya kadar geldiysen muhtemelen zaten işe alınmayı hak ediyorsun.<br/>
+      CV'me ulaştın. Zaman ayırdığın için teşekkür ederim.<br/>
       <a class="btn" href="${href}" ${attrs}>⬇ ${CV_CONFIG.label}</a>
     </div>`
   );
@@ -461,15 +457,14 @@ function runShellCommand(raw) {
   if (parts.length === 0) return;
   const [cmd, ...args] = parts;
 
-  if (cmd === "rm" && args.includes("-rf")) {
-    print("Güzel deneme. Burası production değil ama yine de hayır.", "line-error");
+  if (cmd === "rm") {
+    print("rm: izin reddedildi: salt okunur dosya sistemi", "line-error");
     return;
   }
 
   const handler = SHELL_COMMANDS[cmd];
   if (!handler) {
     print(`${cmd}: komut bulunamadı`, "line-error");
-    print("'help' yazarak mevcut komutları görebilirsin.", "line-dim");
     return;
   }
   handler(args);

@@ -11,10 +11,10 @@ flowchart TD
     START --> LS["ls<br/>→ README.txt, projects/"]
     START --> LSA["ls -a<br/>→ + .secrets/ (gizli klasör ortaya çıkar)"]
     START --> ALWAYS["help · pwd · whoami · clear<br/>(her zaman kullanılabilir, bilgi amaçlı)"]
-    START --> BLOCKED["sudo · rm -rf /<br/>→ esprili ret"]
+    START --> BLOCKED["sudo · rm<br/>→ düz ret"]
 
     LS -.-> CATREADME
-    LSA --> CATREADME["cat README.txt<br/>→ 'help ile başla' karşılama mesajı"]
+    LSA --> CATREADME["cat README.txt<br/>→ 'CV ve sertifikalarımı bul' notu"]
 
     LSA --> CDPROJECTS["cd projects"]
     CDPROJECTS --> CATNOTES["cat notes.txt<br/>→ github.com/kayraulgen linki"]
@@ -27,17 +27,17 @@ flowchart TD
     CATPGPASS --> PSQL["psql<br/>(dosya 'psql dene' demiyor —<br/>formatı tanımak senin işin)"]
 
     subgraph PSQLMODE["psql modu"]
-        PSQL --> DT["\\dt<br/>→ tablolar: red_herrings, candidates"]
-        DT --> SELHERRING["SELECT * FROM red_herrings<br/>→ spam kayıtlar"]
+        PSQL --> DT["\\dt<br/>→ tablolar: audit_log, candidates"]
+        DT --> SELHERRING["SELECT * FROM audit_log<br/>→ bakım kayıtları"]
         SELHERRING -.-> DEADEND2(["Çıkmaz sokak<br/>(dosya adı burada değil)"])
-        DT --> SELCAND["SELECT * FROM candidates<br/>→ vault_file: cv_gercekten_son_v2.pdf"]
+        DT --> SELCAND["SELECT * FROM candidates<br/>→ vault_file: kayra_ulgen_cv.pdf"]
         PSQL --> BADSQL["geçersiz SQL<br/>→ syntax error"]
         BADSQL -.-> DT
     end
 
     SELCAND --> QUIT["\\q / exit / quit<br/>→ shell moduna dönüş"]
 
-    QUIT --> DOCKERPS["docker ps<br/>→ 'çalışan container yok'"]
+    QUIT --> DOCKERPS["docker ps<br/>→ yalnızca başlık satırı (boş liste)"]
     DOCKERPS --> DOCKERPSA["docker ps -a<br/>→ cv-vault: Exited"]
     DOCKERPSA --> DOCKERSTART["docker start cv-vault<br/>→ Up (healthy)"]
 
@@ -47,7 +47,7 @@ flowchart TD
     DOCKERSTART --> EXECWRONG["docker exec cv-vault cat yanlis.pdf<br/>→ 'No such file or directory'"]
     EXECWRONG -.-> DOCKERSTART
 
-    DOCKERSTART --> EXECRIGHT["docker exec cv-vault cat cv_gercekten_son_v2.pdf<br/>(standart docker exec + cat syntax'ı)"]
+    DOCKERSTART --> EXECRIGHT["docker exec cv-vault cat kayra_ulgen_cv.pdf<br/>(standart docker exec + cat syntax'ı)"]
     EXECRIGHT --> WIN(["🎉 CV kilidini açar<br/>indirme linki belirir"])
 
     QUIT -.-> EXECBEFORESTART["docker exec ... (start'tan önce)<br/>→ 'container çalışmıyor' hatası"]
@@ -71,10 +71,10 @@ flowchart TD
 ```
 ls -a → cd .secrets → ls -a → cat .pgpass → psql → \dt → SELECT * FROM candidates
 → \q → docker ps -a → docker start cv-vault
-→ docker exec cv-vault cat cv_gercekten_son_v2.pdf
+→ docker exec cv-vault cat kayra_ulgen_cv.pdf
 ```
 
-**11 komut, hepsi gerçek/standart syntax** — uydurma bir alt komut ya da flag yok. `-it`, başındaki `/` gibi varyasyonlar (`docker exec -it cv-vault cat /cv_gercekten_son_v2.pdf`) da kabul ediliyor, gerçek docker'daki gibi.
+**11 komut, hepsi gerçek/standart syntax** — uydurma bir alt komut ya da flag yok. `-it`, başındaki `/` gibi varyasyonlar (`docker exec -it cv-vault cat /kayra_ulgen_cv.pdf`) da kabul ediliyor, gerçek docker'daki gibi.
 
 ## v1 → v2 değişikliği
 
@@ -88,12 +88,12 @@ ls -a → cd .secrets → ls -a → cat .pgpass → psql → \dt → SELECT * FR
 
 | Yol | Ne oluyor |
 |---|---|
-| `cd projects` → `cat notes.txt` | Gerçek GitHub profiline link veriyor, bulmacaya katkısı yok |
-| `SELECT * FROM red_herrings` | Sahte/spam kayıtlar döner, doğru tablo değil |
+| `cd projects` → `cat notes.txt` | GitHub profiline link veriyor, bulmacaya katkısı yok |
+| `SELECT * FROM audit_log` | Bakım kayıtları döner, doğru tablo değil |
 | `docker exec cv-vault ls` | Gerçekçi ama jenerik bir root dizini gösterir, dosya adını ifşa etmez — SQL adımı hâlâ gerekli |
 | Yanlış dosya adıyla `cat` | "No such file or directory", container'ı durdurmaz — sınırsız deneme hakkı var |
 | `docker exec` (start'tan önce) | "container çalışmıyor" hatası, `docker start` gerektiğini hatırlatır |
-| `sudo`, `rm -rf /` | Anında esprili ret, hiçbir state değişmez |
+| `sudo`, `rm` | Düz, gerçekçi ret; hiçbir state değişmez |
 
 ## Güvenlik ağı
 
