@@ -27,12 +27,9 @@ const fs = {
     "README.txt": file(
       `Merhaba.
 
-Buraya bir arama motorundan, bir sertifika sayfasından ya da meraktan
-geldiysen: burası benim CV'imin saklandığı yer. Doğrudan bir link
-vermedim, çünkü bu sayfayı gören herkesin en azından bir terminalde
-biraz vakit geçirmiş olduğunu bilmek istiyorum.
+CV'mi ve sertifikalarımı bul lütfen.
 
-— Kayra`
+-Kayra`
     ),
     projects: dir({
       "notes.txt": file(
