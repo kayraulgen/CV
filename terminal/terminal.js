@@ -657,11 +657,6 @@ document.getElementById("terminal").addEventListener("click", () => inputEl.focu
 
 function boot() {
   print("kayra-shell v1.0.0 — connection established.", "line-dim");
-  print("");
-  print("Burada bir CV'nin gerçekten aranmaya değip değmediğini");
-  print("test ediyorsun. 'help' ile başla, 'cat README.txt' iyi bir");
-  print("ilk adım olabilir.");
-  print("");
   updatePrompt();
   inputEl.focus();
 }
