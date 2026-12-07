@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Kayra Ülgen – Certificates</title>
+  <title>Kayra Ülgen – CV</title>
   <style>
     body {
       margin: 0;
@@ -73,9 +73,97 @@
     .lightbox:active {
       display: none;
     }
+    .gate {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background-color: #121212;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .gate h2 {
+      margin: 0;
+      font-size: 1.6em;
+      font-weight: normal;
+      text-align: center;
+    }
+
+    .gate-options {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .gate-option {
+      width: 260px;
+      max-width: 100%;
+      padding: 28px 20px;
+      box-sizing: border-box;
+      border: 1px solid #37474f;
+      border-radius: 10px;
+      background-color: #1b1b1b;
+      color: #e0e0e0;
+      font: inherit;
+      font-size: 1.1em;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .gate-option:hover,
+    .gate-option:focus-visible {
+      border-color: #7ee787;
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .gate-option.technical {
+      font-family: 'Courier New', monospace;
+      color: #7ee787;
+    }
+
+    .gate[hidden],
+    #content[hidden] {
+      display: none;
+    }
+
+    .back {
+      display: block;
+      width: fit-content;
+      margin: 60px auto 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #b0bec5;
+      font: inherit;
+      font-size: 0.9em;
+      opacity: 0.7;
+      cursor: pointer;
+    }
+
+    .back:hover {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
+  <div class="gate" id="gate">
+    <h2>Sizi nasıl karşılayayım?</h2>
+    <div class="gate-options">
+      <a class="gate-option technical" href="terminal/">Teknik bir insanım</a>
+      <button class="gate-option" type="button" onclick="showContent()">Teknik bir insan değilim</button>
+    </div>
+  </div>
+
+  <div id="content" hidden>
   <h1>My Certificates</h1>
 
   <div class="gallery">
@@ -99,11 +187,20 @@
     <img id="lightbox-img" src="" alt="Expanded Certificate"/>
   </div>
 
-  <p style="text-align:center; margin-top:60px; opacity:0.55; font-family: 'Courier New', monospace; font-size:0.85em;">
-    <a href="terminal/" style="color:#7ee787; text-decoration:none;">$ cd ./terminal &amp;&amp; ./find_my_cv.sh</a>
-  </p>
+  <button class="back" type="button" onclick="showGate()">&larr; Başa dön</button>
+  </div>
 
   <script>
+    function showContent() {
+      document.getElementById("gate").hidden = true;
+      document.getElementById("content").hidden = false;
+    }
+
+    function showGate() {
+      document.getElementById("content").hidden = true;
+      document.getElementById("gate").hidden = false;
+    }
+
     function openLightbox(src) {
       document.getElementById("lightbox-img").src = src;
       document.getElementById("lightbox").style.display = "flex";
